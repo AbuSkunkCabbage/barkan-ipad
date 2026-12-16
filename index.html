@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Barkan">
+<meta name="theme-color" content="#1f6f5c">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon.svg">
+<title>Barkan's Learning Week</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:-apple-system,"SF Pro Rounded",Helvetica,Arial,sans-serif;background:#f4f1e8;color:#1d2b28;font-size:24px;line-height:1.4;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+#app{max-width:820px;margin:0 auto;padding:20px 18px calc(40px + env(safe-area-inset-bottom))}
+h1{font-size:34px;margin:6px 0 14px;color:#1f6f5c}
+h2{font-size:28px;margin:0 0 10px;color:#1f6f5c}
+.card{background:#fff;border-radius:22px;padding:22px;margin:14px 0;box-shadow:0 2px 8px rgba(0,0,0,.07)}
+.day{display:flex;align-items:center;gap:16px;width:100%;text-align:left;border:none;background:#fff;border-radius:22px;padding:20px;margin:12px 0;font-size:26px;box-shadow:0 2px 8px rgba(0,0,0,.07);color:inherit;font-family:inherit}
+.day .em{font-size:44px}.day small{display:block;font-size:18px;color:#5b6b67}
+.day.done{background:#e3f4ea}
+.btn{display:block;width:100%;min-height:78px;border:none;border-radius:20px;font-size:27px;font-family:inherit;margin:12px 0;padding:14px 18px;background:#fff;color:#1d2b28;box-shadow:0 3px 0 #cfc8b5;text-align:center}
+.btn:active{transform:translateY(2px);box-shadow:0 1px 0 #cfc8b5}
+.go{background:#1f6f5c;color:#fff;box-shadow:0 3px 0 #134638}
+.choice{border:3px solid #d9d2bf}
+.idk{background:#ece6f6;border:3px dashed #9b8cc2;font-size:22px;color:#4b3d78}
+.choice.no{opacity:.35;pointer-events:none}
+.say{float:right;border:none;background:#fde9a8;border-radius:50%;width:62px;height:62px;font-size:30px;margin:0 0 8px 10px}
+.big{font-size:56px;font-weight:700;text-align:center;margin:10px 0;color:#c2622d}
+.passage{background:#fffbea;border-left:8px solid #e9c46a;padding:16px 18px;border-radius:14px;font-size:25px;line-height:1.6;margin-bottom:10px}
+.help{background:#fff1e6;border-radius:16px;padding:14px 16px;margin:12px 0;border:3px solid #f4a261}
+.yes{background:#e3f4ea;border-radius:16px;padding:14px 16px;margin:12px 0;border:3px solid #52b788;font-size:28px;text-align:center}
+.bar{height:16px;background:#e6e0cf;border-radius:9px;overflow:hidden;margin:4px 0 16px}.bar i{display:block;height:100%;background:#52b788}
+.top{display:flex;justify-content:space-between;align-items:center;font-size:18px;color:#5b6b67}
+.top button{border:none;background:#e6e0cf;border-radius:14px;font-size:18px;padding:10px 14px;font-family:inherit}
+.stars{font-size:70px;text-align:center;letter-spacing:6px}
+.grown{margin-top:34px;font-size:18px;background:#e6e0cf;min-height:56px;box-shadow:none}
+svg{display:block;margin:10px auto;max-width:100%}
+table{border-collapse:collapse;width:100%;font-size:17px;margin:8px 0}td,th{border-bottom:1px solid #e6e0cf;padding:6px 4px;text-align:left;vertical-align:top}
+.small{font-size:18px;color:#5b6b67}
+.words{font-size:23px;line-height:2}.words span{display:inline-block;padding:2px 5px;border-radius:8px}.words span.on{background:#f4a261;color:#fff}.words span.read{background:#e3f4ea}
+.timer{font-size:80px;text-align:center;font-weight:700;color:#c2622d}
+.row{display:flex;gap:12px}.row .btn{flex:1}
+.lvl{font-weight:700;color:#1f6f5c}
+</style>
+</head>
+<body>
+<div id="app">Loading…</div>
+<script src="config.js"></script>
+<script src="content.js"></script>
+<script>
+"use strict";
+if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
+const B=window.BARKAN, CFG=window.FWW_CONFIG||{}, IDK="I don't know / I don't remember learning this";
+const $=id=>document.getElementById(id), app=()=>$("app");
+const KEY="barkan_v1_", QKEY="barkan_v1_pending";
+const esc=s=>String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+const part=id=>B.parts.find(p=>p.id===id);
+function load(id){try{return JSON.parse(localStorage.getItem(KEY+id)||"null")}catch(e){return null}}
+function save(id,s){try{localStorage.setItem(KEY+id,JSON.stringify(s))}catch(e){}}
+function device(){let d=localStorage.getItem(KEY+"device");if(!d){d="ipad-"+Math.random().toString(36).slice(2,9);localStorage.setItem(KEY+"device",d)}return d}
+
+// ---------- pictures ----------
+function bar(n,d){const w=360,h=60,u=w/d;let s=`<svg width="${w+4}" height="${h+4}" viewBox="0 0 ${w+4} ${h+4}" aria-label="bar">`;for(let i=0;i<d;i++)s+=`<rect x="${2+i*u}" y="2" width="${u}" height="${h}" fill="${i<n?"#f4a261":"#fff"}" stroke="#1d2b28" stroke-width="3"/>`;return s+"</svg>"}
+function clock(hh,mm){const c=110,r=100;let s=`<svg width="230" height="230" viewBox="0 0 220 220"><circle cx="${c}" cy="${c}" r="${r}" fill="#fff" stroke="#1d2b28" stroke-width="5"/>`;
+ for(let i=1;i<=12;i++){const a=i*Math.PI/6;s+=`<text x="${c+78*Math.sin(a)}" y="${c-78*Math.cos(a)+9}" font-size="26" text-anchor="middle" fill="#1d2b28">${i}</text>`}
+ for(let i=0;i<60;i++){const a=i*Math.PI/30,l=i%5?5:10;s+=`<line x1="${c+(r-2)*Math.sin(a)}" y1="${c-(r-2)*Math.cos(a)}" x2="${c+(r-2-l)*Math.sin(a)}" y2="${c-(r-2-l)*Math.cos(a)}" stroke="#1d2b28" stroke-width="${i%5?1:3}"/>`}
+ const ma=mm*Math.PI/30,ha=((hh%12)+mm/60)*Math.PI/6;
+ s+=`<line x1="${c}" y1="${c}" x2="${c+50*Math.sin(ha)}" y2="${c-50*Math.cos(ha)}" stroke="#c2622d" stroke-width="9" stroke-linecap="round"/>`;
+ s+=`<line x1="${c}" y1="${c}" x2="${c+80*Math.sin(ma)}" y2="${c-80*Math.cos(ma)}" stroke="#1f6f5c" stroke-width="5" stroke-linecap="round"/><circle cx="${c}" cy="${c}" r="7" fill="#1d2b28"/></svg>`;return s}
+function grid(r,c){const u=56;let s=`<svg width="${c*u+6}" height="${r*u+6}" viewBox="0 0 ${c*u+6} ${r*u+6}">`;for(let i=0;i<r;i++)for(let j=0;j<c;j++)s+=`<rect x="${3+j*u}" y="${3+i*u}" width="${u}" height="${u}" fill="#cfe8dc" stroke="#1d2b28" stroke-width="3"/>`;return s+"</svg>"}
+function pics(t){return String(t).replace(/\{bar:(\d+)\/(\d+)\}/g,(m,n,d)=>bar(+n,+d)).replace(/\{clock:(\d+):(\d+)\}/g,(m,h,mi)=>clock(+h,+mi)).replace(/\{grid:(\d+)x(\d+)\}/g,(m,r,c)=>grid(+r,+c))}
+function plain(t){return String(t).replace(/\{(bar|clock|grid):[^}]+\}/g," Look at the picture. ").replace(/<br>/g,". ").replace(/<[^>]+>/g," ").replace(/&nbsp;/g," ").replace(/[→]/g," then ").replace(/ − /g," minus ").replace(/ × /g," times ").replace(/ ÷ /g," divided by ").replace(/ \+ /g," plus ").replace(/ = /g," equals ").replace(/\?/g,"?").replace(/\s+/g," ").trim()}
+
+// ---------- speech ----------
+let VOICE=null;
+function pickVoice(){const v=speechSynthesis.getVoices();VOICE=v.find(x=>/en-US/.test(x.lang)&&/Samantha|Ava|Allison|Susan/.test(x.name))||v.find(x=>/en-US/.test(x.lang))||v.find(x=>/^en/.test(x.lang))||null}
+if("speechSynthesis" in window){pickVoice();speechSynthesis.onvoiceschanged=pickVoice}
+function speak(t){if(!("speechSynthesis" in window))return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);if(VOICE)u.voice=VOICE;u.lang="en-US";u.rate=.88;speechSynthesis.speak(u)}
+const SAY={};let sayN=0;
+function sayQ(it,opts){if(it.say)return it.say;return plain(it.q)+" ... "+opts.map(o=>plain(o)).join(" ... or ... ")+" ... or, I don't know."}
+function sayBtn(text){const k="s"+(sayN++);SAY[k]=text;return `<button class="say" aria-label="Read aloud" onclick="speak(SAY['${k}'])">🔊</button>`}
+
+// ---------- choices ----------
+function hash(s){let h=2166136261;for(const ch of s){h^=ch.charCodeAt(0);h=Math.imul(h,16777619)}return h>>>0}
+function order(item){const all=[item.a,...item.w];const seed=hash(item.id||item.q);return all.map((x,i)=>({x,k:hash(seed+":"+x+i)})).sort((a,b)=>a.k-b.k).map(o=>o.x)}
+
+// ---------- state ----------
+let CUR=null,S=null,T0=0;
+function steps(p){return (p.learn||[]).length}
+function startPart(id){CUR=part(id);S=load(id);if(!S||S.phase==="done"&&!S.redo){S=S&&S.phase==="done"?S:{i:0,phase:steps(CUR)?"learn":"intro",ans:{},tries:{},started:new Date().toISOString()}}if(!S.started)S.started=new Date().toISOString();save(id,S);T0=Date.now();draw()}
+function home(){CUR=null;S=null;if("speechSynthesis" in window)speechSynthesis.cancel();draw()}
+
+function draw(){sayN=0;for(const k in SAY)delete SAY[k];scrollTo(0,0);
+ if(!CUR)return drawHome();
+ if(CUR.fluency)return drawFluency();
+ if(S.phase==="learn")return drawLearn();
+ if(S.phase==="intro")return drawIntro();
+ if(S.phase==="check")return drawCheck();
+ return drawDone()}
+
+function drawHome(){let h=`<h1>Hi ${esc(B.student)}! 👋</h1><p class="small">Tap today's day to start. You can stop and come back later. It remembers where you were.</p>`;
+ for(const p of B.parts){const s=load(p.id),done=s&&s.phase==="done",started=s&&!done&&(s.i>0||s.phase!=="learn");
+  h+=`<button class="day ${done?"done":""}" onclick="${p.fluency?`grownGate('${p.id}')`:`startPart('${p.id}')`}"><span class="em">${done?"✅":p.emoji}</span><span>${esc(p.day)}<small>${esc(p.title)} · ${esc(p.mins)}${started?" · keep going":""}${done?" · finished":""}</small></span></button>`}
+ h+=`<button class="btn grown" onclick="grownGate()">For grown-ups</button>`;app().innerHTML=h;flush()}
+
+function topBar(n,total,label){return `<div class="top"><button onclick="home()">🏠 Home</button><span>${esc(label)}</span></div><div class="bar"><i style="width:${Math.round(n/total*100)}%"></i></div>`}
+
+function drawLearn(){const L=CUR.learn,st=L[S.i];let h=topBar(S.i,L.length+1,CUR.day+" · learning");
+ if(st.type==="learn"){h+=`<div class="card">${st.nosay?"":sayBtn(plain(st.t))}${pics(st.t)}${st.note?`<p class="small">${esc(st.note)}</p>`:""}</div><button class="btn go" onclick="next()">Next ➜</button>`}
+ else{const key="L"+S.i,t=S.tries[key]||{wrong:[],ok:false,help:false};const it={...st,id:CUR.id+"L"+S.i};
+  h+=`<div class="card">${sayBtn(sayQ(st,order(it).filter(x=>!t.wrong.includes(x))))}<b>Try it:</b><br>${pics(st.q)}</div>`;
+  if(t.ok){h+=`<div class="yes">✅ Yes! ${esc(st.a)}</div><button class="btn go" onclick="next()">Next ➜</button>`}
+  else{if(t.help)h+=`<div class="help">${sayBtn(plain(st.h))}💡 ${esc(st.h)}<br><b>Try again.</b></div>`;
+   for(const c of order(it))h+=`<button class="btn choice ${t.wrong.includes(c)?"no":""}" onclick="practice(${JSON.stringify(c).replace(/"/g,"&quot;")})">${esc(c)}</button>`;
+   h+=`<button class="btn idk" onclick="practice(null)">${IDK}</button>`}}
+ app().innerHTML=h}
+function practice(c){const st=CUR.learn[S.i],key="L"+S.i,t=S.tries[key]||(S.tries[key]={wrong:[],ok:false,help:false,log:[]});
+ t.log=t.log||[];t.log.push(c===null?"IDK":c);
+ if(c===st.a){t.ok=true}else{t.help=true;if(c!==null&&!t.wrong.includes(c))t.wrong.push(c);speak(st.h)}
+ save(CUR.id,S);draw()}
+function next(){if("speechSynthesis" in window)speechSynthesis.cancel();S.i++;if(S.i>=CUR.learn.length){S.phase="intro";S.i=0}save(CUR.id,S);draw()}
+
+function drawIntro(){const n=CUR.check.length;app().innerHTML=topBar(0,1,CUR.day)+`<div class="card">${sayBtn(CUR.placement?"Today is a check. There is no teaching. Do your best. If you do not know an answer, tap I don't know. That is OK.":"Great learning! Now a short check. Tap the answer you think is right. If you do not know, tap I don't know. That is OK.")}<h2>${CUR.placement?"Check time ⭐":"Check time ✏️"}</h2><p>${n} questions. Take your time.</p><p>If you don't know, tap <b>I don't know</b>. That is a good, honest answer.</p><p class="small">The check does not say right or wrong. You get your stars at the end.</p></div><button class="btn go" onclick="beginCheck()">Start the check ➜</button>`}
+function beginCheck(){S.phase="check";S.i=0;S.checkStarted=S.checkStarted||new Date().toISOString();save(CUR.id,S);T0=Date.now();draw()}
+
+function drawCheck(){const it=CUR.check[S.i],total=CUR.check.length;let h=topBar(S.i,total,`${CUR.day} · question ${S.i+1} of ${total}`);
+ if(it.p){const ps=B.PASS[it.p];h+=`<div class="passage"><b>${esc(ps.title)}</b><br>${esc(ps.text)}</div>`}
+ h+=`<div class="card">${sayBtn(sayQ(it,order(it)))}${pics(it.q)}</div>`;
+ for(const c of order(it))h+=`<button class="btn choice" onclick="answer(${JSON.stringify(c).replace(/"/g,"&quot;")})">${esc(c)}</button>`;
+ h+=`<button class="btn idk" onclick="answer(null)">${IDK}</button>`;
+ if(S.i>0)h+=`<button class="btn grown" onclick="back()">⬅ Back one question</button>`;
+ app().innerHTML=h;T0=Date.now()}
+function answer(c){const it=CUR.check[S.i];S.ans[it.id]={c:c===null?"IDK":c,secs:Math.round((Date.now()-T0)/1000)};if("speechSynthesis" in window)speechSynthesis.cancel();S.i++;
+ if(S.i>=CUR.check.length){S.phase="done";S.finished=new Date().toISOString();S.result=pack(CUR,S);save(CUR.id,S);send(S.result)}else save(CUR.id,S);draw()}
+function back(){if(S.i>0){S.i--;save(CUR.id,S);draw()}}
+
+function drawDone(){const r=S.result||pack(CUR,S);app().innerHTML=`<h1>You finished ${esc(CUR.day)}! 🎉</h1><div class="stars">⭐⭐⭐</div><div class="card">${sayBtn("Well done, "+B.student+"! You finished. Thank you for trying your best.")}<p>Well done, ${esc(B.student)}! You tried every question.</p><p>Thank you for being honest when you didn't know. That helps us plan your lessons.</p></div><button class="btn go" onclick="home()">🏠 Back home</button><p class="small" id="sendmsg">${S.sent?"Sent to Dad's results. ✔":"Saved on this iPad. It sends by itself when the iPad is online."}</p>`}
+
+// ---------- results ----------
+function pack(p,s){const items=p.check.map(it=>{const a=s.ans[it.id]||{c:"(no answer)",secs:0};const status=a.c===it.a?"right":a.c==="IDK"?"gap":"wrong";return{id:it.id,subject:it.s,skill:it.k,level:it.lv||null,gaps:it.g,question:plain(it.q),passage:it.p||null,answer:it.a,chosen:a.c,status,secs:a.secs}});
+ const count=f=>{const o={right:0,wrong:0,gap:0,total:0};items.filter(f).forEach(i=>{o[i.status]++;o.total++});o.pct=o.total?Math.round(o.right/o.total*100):0;return o};
+ const subjects={};for(const i of items){subjects[i.subject]=subjects[i.subject]||null}
+ for(const k in subjects){subjects[k]=count(i=>i.subject===k);if(p.placement){subjects[k].g2=count(i=>i.subject===k&&i.level==="G2");subjects[k].g3=count(i=>i.subject===k&&i.level==="G3");subjects[k].level=level(subjects[k].g2.pct,subjects[k].g3.pct)}}
+ const practiceLog=Object.entries(s.tries||{}).map(([k,t])=>({step:k,first_try_right:(t.log||[])[0]===(p.learn[+k.slice(1)]||{}).a,tries:(t.log||[]).length,idk:(t.log||[]).includes("IDK")}));
+ return{content_name:"barkan_"+p.id,device_id:device(),student:B.student,part:p.id,day:p.day,started_at:s.started,check_started_at:s.checkStarted||null,submitted_at:s.finished||new Date().toISOString(),summary:count(()=>true),subjects,items,practice:practiceLog,version:1}}
+function level(g2,g3){if(g2<50)return"Low Grade 2";if(g2<70)return"Mid Grade 2";if(g2>=80&&g3>=50)return"Low Grade 3";return"High Grade 2"}
+async function post(r){if(!CFG.SUBMIT_URL)return false;try{const x=await fetch(CFG.SUBMIT_URL,{method:"POST",headers:{"Content-Type":"application/json","X-FWW-Token":CFG.SUBMIT_TOKEN||""},body:JSON.stringify(r)});return x.ok}catch(e){return false}}
+function queue(r){let q=[];try{q=JSON.parse(localStorage.getItem(QKEY)||"[]")}catch(e){}q.push(r);localStorage.setItem(QKEY,JSON.stringify(q))}
+async function send(r){const ok=await post(r);if(ok){const s=load(r.part);if(s){s.sent=true;save(r.part,s);if(S&&CUR&&CUR.id===r.part)S.sent=true}const m=$("sendmsg");if(m)m.textContent="Sent to Dad's results. ✔"}else queue(r)}
+async function flush(){let q=[];try{q=JSON.parse(localStorage.getItem(QKEY)||"[]")}catch(e){}if(!q.length)return;const rest=[];for(const r of q){if(await post(r)){const s=load(r.part);if(s){s.sent=true;save(r.part,s)}}else rest.push(r)}localStorage.setItem(QKEY,JSON.stringify(rest))}
+addEventListener("online",flush);setInterval(flush,30000);
+
+// ---------- grown-ups ----------
+function grownGate(then){const a=6+Math.floor(Math.random()*3),b=7;app().innerHTML=`<div class="top"><button onclick="home()">🏠 Home</button><span>For grown-ups</span></div><div class="card"><h2>Grown-ups only</h2><p>What is ${a} × ${b}?</p></div>`+[a*b,a*b+b,a*b-1].sort().map(x=>`<button class="btn choice" onclick="${x===a*b?(then?`startPart('${then}')`:"grown()"):"home()"}">${x}</button>`).join("")}
+function grown(){CUR=null;let h=`<div class="top"><button onclick="home()">🏠 Home</button><span>For grown-ups</span></div><h1>Results</h1><p class="small">Right = secure. Wrong = taught, needs practice. Gap = "I don't know", teach it. On your Mac, the results script turns these into the updated gap table in Box.</p>`;
+ for(const p of B.parts){const s=load(p.id);h+=`<div class="card"><h2>${esc(p.day)}: ${esc(p.title)}</h2>`;
+  if(p.fluency){h+=s&&s.result?`<p><b>${s.result.wcpm}</b> words correct per minute (${s.result.words_read} read, ${s.result.errors} mistakes). ${esc(s.result.compare)}</p>`:`<p class="small">Not done yet.</p>`}
+  else if(!s||s.phase!=="done"){h+=`<p class="small">${s?`In progress: ${s.phase==="check"?"check question "+(s.i+1):"learning step "+(s.i+1)}`:"Not started."}</p>`}
+  else{const r=s.result;h+=`<p><b>${r.summary.right}</b> right · <b>${r.summary.wrong}</b> wrong · <b>${r.summary.gap}</b> gaps · ${r.summary.total} questions (${r.summary.pct}%)</p><table><tr><th>Subject</th><th>Right</th><th>Wrong</th><th>Gap</th>${p.placement?"<th>G2 set</th><th>G3 set</th><th>Level</th>":""}</tr>`+Object.entries(r.subjects).map(([k,v])=>`<tr><td>${esc(k)}</td><td>${v.right}</td><td>${v.wrong}</td><td>${v.gap}</td>${p.placement?`<td>${v.g2.pct}%</td><td>${v.g3.pct}%</td><td class="lvl">${v.level}</td>`:""}</tr>`).join("")+`</table>`;
+   const miss=r.items.filter(i=>i.status!=="right");if(miss.length)h+=`<details><summary>Missed or "I don't know" (${miss.length})</summary><table><tr><th>Question</th><th>Chose</th><th>Answer</th></tr>${miss.map(i=>`<tr><td>${esc(i.question)}</td><td>${i.chosen==="IDK"?"I don't know":esc(i.chosen)}</td><td>${esc(i.answer)}</td></tr>`).join("")}</table></details>`;
+   if(!p.placement){const gs={};r.items.forEach(i=>i.gaps.forEach(g=>{gs[g]=gs[g]||{right:0,total:0};gs[g].total++;if(i.status==="right")gs[g].right++}));h+=`<details><summary>Report rows this day fills</summary><table>${Object.entries(gs).map(([g,v])=>`<tr><td>${esc(B.GAPS[g])}</td><td>${v.right}/${v.total}</td></tr>`).join("")}</table></details>`}
+   h+=`<p class="small">${s.sent?"Sent to the results collector ✔":"Not sent yet (waiting for internet)."}</p>`}
+  if(s)h+=`<button class="btn grown" onclick="redo('${p.id}')">Clear and redo this part</button>`;h+=`</div>`}
+ h+=`<button class="btn" onclick="resendAll()">Send all results again</button><button class="btn" onclick="download()">Download a backup copy</button><p class="small" id="gmsg"></p>`;app().innerHTML=h}
+function redo(id){if(confirm("Clear this part's answers on this iPad? Results already sent stay in the collector."))localStorage.removeItem(KEY+id);grown()}
+async function resendAll(){let n=0;for(const p of B.parts){const s=load(p.id);if(s&&s.result){if(await post(s.result)){s.sent=true;save(p.id,s);n++}}}$("gmsg").textContent=n?`Sent ${n} result(s).`:"Nothing sent. Check the internet, or there are no results yet."}
+function download(){const all={};for(const p of B.parts){const s=load(p.id);if(s&&s.result)all[p.id]=s.result}const b=new Blob([JSON.stringify(all,null,2)],{type:"application/json"}),a=document.createElement("a");a.href=URL.createObjectURL(b);a.download="barkan_RESULTS_backup.json";document.body.appendChild(a);a.click();a.remove()}
+
+// ---------- one-minute reading (grown-up runs it) ----------
+let F=null,TIMER=null;
+function drawFluency(){const p=CUR,words=p.passage.text.split(/\s+/);F=F||{phase:"ready",last:-1,errors:0};let h=`<div class="top"><button onclick="F=null;clearInterval(TIMER);home()">🏠 Home</button><span>One-minute reading</span></div>`;
+ if(F.phase==="ready")h+=`<div class="card"><h2>For the grown-up</h2><p>1. Give the iPad to Barkan to read this story out loud. Don't help unless Barkan is stuck for 3 seconds, then say the word (count it as a mistake).</p><p>2. Tap <b>Start the minute</b> as Barkan starts reading. It beeps after 60 seconds.</p><p>3. Then tap the last word Barkan read, and count the mistakes.</p></div><button class="btn go" onclick="fStart()">Start the minute ⏱️</button><div class="passage"><b>${esc(p.passage.title)}</b><br>${esc(p.passage.text)}</div>`;
+ else if(F.phase==="run")h+=`<div class="timer" id="tm">60</div><div class="passage"><b>${esc(p.passage.title)}</b><br>${esc(p.passage.text)}</div><button class="btn" onclick="fStop()">Stop early</button>`;
+ else if(F.phase==="mark")h+=`<div class="card"><h2>Tap the LAST word Barkan read</h2></div><div class="card words">${words.map((w,i)=>`<span class="${i===F.last?"on":i<F.last?"read":""}" onclick="F.last=${i};drawFluency()">${esc(w)}</span>`).join(" ")}</div><div class="card"><h2>Mistakes (skipped, wrong or told words)</h2><div class="row"><button class="btn" onclick="F.errors=Math.max(0,F.errors-1);drawFluency()">−</button><div class="big" style="flex:1">${F.errors}</div><button class="btn" onclick="F.errors++;drawFluency()">+</button></div></div><button class="btn go" ${F.last<0?"disabled":""} onclick="fSave()">Save</button>`;
+ app().innerHTML=h}
+function fStart(){F.phase="run";F.t=Date.now();drawFluency();TIMER=setInterval(()=>{const left=60-Math.floor((Date.now()-F.t)/1000);const e=$("tm");if(e)e.textContent=Math.max(0,left);if(left<=0)fStop(true)},250)}
+function fStop(beep){clearInterval(TIMER);F.secs=Math.min(60,Math.round((Date.now()-F.t)/1000));if(beep)tone();F.phase="mark";drawFluency()}
+function tone(){try{const c=new (window.AudioContext||window.webkitAudioContext)(),o=c.createOscillator();o.frequency.value=880;o.connect(c.destination);o.start();o.stop(c.currentTime+.6)}catch(e){}}
+function fSave(){const n=B.parts.find(x=>x.fluency).norms,read=F.last+1,correct=Math.max(0,read-F.errors),secs=F.secs||60,wcpm=Math.round(correct*60/secs);
+ const cmp=wcpm>=n.g3.winter?`At or above the Grade 3 middle-of-year median (${n.g3.winter}).`:wcpm>=n.g2.winter?`Between the Grade 2 (${n.g2.winter}) and Grade 3 (${n.g3.winter}) middle-of-year medians.`:wcpm>=n.g2.fall?`Below the Grade 2 middle-of-year median (${n.g2.winter}), above the Grade 2 start-of-year median (${n.g2.fall}).`:`Below the Grade 2 start-of-year median (${n.g2.fall}).`;
+ const r={content_name:"barkan_satread",device_id:device(),student:B.student,part:"satread",day:CUR.day,submitted_at:new Date().toISOString(),seconds:secs,words_read:read,errors:F.errors,wcpm,compare:cmp,norms:n,version:1};
+ const s={phase:"done",result:r,started:r.submitted_at,finished:r.submitted_at};save("satread",s);send(r);F=null;
+ app().innerHTML=`<div class="top"><button onclick="home()">🏠 Home</button><span>One-minute reading</span></div><div class="card"><h2>Saved</h2><p><b>${wcpm}</b> words correct per minute.</p><p>${esc(cmp)}</p><p class="small">Norms: ${esc(n.note)}.</p></div><div class="stars">⭐⭐⭐</div><button class="btn go" onclick="home()">🏠 Home</button>`}
+
+draw();
+</script>
+</body>
+</html>
